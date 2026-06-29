@@ -1,0 +1,19 @@
+graph TB
+    subgraph "GPU Node"
+        GPU["NVIDIA GPU<br/>(SM, VRAM, Temp, Power)"]
+        NVML["NVML<br/>(libnvidia-ml.so)"]
+        DS["keda-gpu-scaler<br/>DaemonSet"]
+        GPU -->|Hardware metrics| NVML
+        NVML -->|go-nvml C-bindings| DS
+    end
+
+    subgraph "Kubernetes Cluster"
+        KEDA["KEDA Operator<br/>(External Scaler)"]
+        SO["ScaledObject"]
+        HPA["HorizontalPodAutoscaler"]
+        DEP["AI Workload Deployment<br/>(vLLM, Triton, etc.)"]
+        DS -->|gRPC: IsActive, GetMetrics| KEDA
+        KEDA -->|Trigger metrics| SO
+        SO -->|Scale decision| HPA
+        HPA -->|Replicas| DEP
+    end

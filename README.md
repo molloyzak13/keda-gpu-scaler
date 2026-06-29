@@ -30,9 +30,27 @@ This design is documented in [KEDA issue #7538](https://github.com/kedacore/keda
 
 ## Architecture
 
-<p align="center">
-  <img src="docs/images/architecture.png" alt="keda-gpu-scaler architecture" width="100%"/>
-</p>
+```mermaid
+graph TB
+    subgraph "GPU Node"
+        GPU["NVIDIA GPU<br/>(SM, VRAM, Temp, Power)"]
+        NVML["NVML<br/>(libnvidia-ml.so)"]
+        DS["keda-gpu-scaler<br/>DaemonSet"]
+        GPU -->|Hardware metrics| NVML
+        NVML -->|go-nvml C-bindings| DS
+    end
+
+    subgraph "Kubernetes Cluster"
+        KEDA["KEDA Operator<br/>(External Scaler)"]
+        SO["ScaledObject"]
+        HPA["HorizontalPodAutoscaler"]
+        DEP["AI Workload Deployment<br/>(vLLM, Triton, etc.)"]
+        DS -->|gRPC: IsActive, GetMetrics| KEDA
+        KEDA -->|Trigger metrics| SO
+        SO -->|Scale decision| HPA
+        HPA -->|Replicas| DEP
+    end
+```
 
 1. **DaemonSet** — Runs on nodes labeled with `nvidia.com/gpu.present: "true"`.
 2. **NVML Bindings** — Directly reads Streaming Multiprocessor (SM) utilization and Frame Buffer Memory via `go-nvml` C-bindings.
